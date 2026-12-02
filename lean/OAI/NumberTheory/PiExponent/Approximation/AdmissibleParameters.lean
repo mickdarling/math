@@ -6,6 +6,7 @@ import OAI.NumberTheory.PiExponent.Approximation.WeightErrorMargin
 import OAI.NumberTheory.PiExponent.Approximation.WeightSeparation
 import OAI.NumberTheory.PiExponent.Approximation.WeightSeparationConstant
 import OAI.NumberTheory.PiExponent.LocalAlgebra.Dimension
+import OAI.NumberTheory.PiExponent.SameBase.RestrictedSelection
 
 namespace OAI
 
@@ -102,13 +103,17 @@ structure AdmissibleParameters (nu Lambda c : ℝ) where
   weight_margin : Lambda * (∑ i : Fin m, 1 / x (i.val + 1)) +
     weightErrorCoefficient nu base.theta K / wstar < epsilon / 3
 
-/-- Admissible data built on any given base parameters, for any positive exponent. (Generalized
-on the same-base branch: the original statement fixed OpenAI's base parameters and `2 < nu`.) -/
-theorem exists_admissible_parameters_of_base
-    (nu Lambda c : ℝ) (P : Parameters nu) (hnupos : 0 < nu) (hLambda : 0 < Lambda) (hc : 0 < c)
+/-- Admissible data built on any given base parameters, for any positive exponent, with every
+chosen denominator satisfying a predicate `Good` and with the limiting label ratio
+`2 * (m + 1) * K * B ^ m` below a given `δ`. (Generalized on the same-base branch: the original
+statement fixed OpenAI's base parameters and `2 < nu`, and had no predicate and no `δ`.) -/
+theorem exists_admissible_parameters_of_base_of_pred
+    (nu Lambda c : ℝ) (P : Parameters nu) (Good : ℕ → Prop) (δ : ℝ) (hδ : 0 < δ)
+    (hnupos : 0 < nu) (hLambda : 0 < Lambda) (hc : 0 < c)
     (hbad : ∀ Q : ℕ, ∃ p : ℤ, ∃ q : ℕ,
-      Q ≤ q ∧ |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu)) :
-    ∃ d : AdmissibleParameters nu Lambda c, d.base = P := by
+      Q ≤ q ∧ Good q ∧ |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu)) :
+    ∃ d : AdmissibleParameters nu Lambda c, d.base = P ∧ (∀ n, Good (d.q n)) ∧
+      2 * ((d.m : ℝ) + 1) * (d.K : ℝ) * (P.B : ℝ) ^ d.m < δ := by
   classical
   let g : ℝ := nu * ((P.A : ℝ) * (1 - P.eta) - P.theta) - (1 - P.tau)
   have hg : 0 < g := P.gap_pos
@@ -120,11 +125,11 @@ theorem exists_admissible_parameters_of_base
   obtain ⟨F0, hF0, hFtheta, hFmargin⟩ :=
     exists_initial_scale nu P.theta epsilon P.theta_pos hepsilon
   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  obtain ⟨m, hm, hdim, hcollision⟩ := exists_dimension_margin
+  obtain ⟨m, hm, hdim, hcollision, hlabel⟩ := exists_dimension_margin_with_label_ratio
     P.theta P.A P.B P.C P.eta (Lambda * F0) (2 * Real.log 2)
-    (epsilon / 3) (2 / c) P.theta_pos P.B_pos P.one_lt_C
+    (epsilon / 3) (2 / c) δ P.theta_pos P.B_pos P.one_lt_C
     P.CB_lt_one P.one_lt_C_theta_div_B P.one_lt_B_div_A P.eta_pos
-    (mul_pos hLambda hF0).le (by positivity) heps3
+    (mul_pos hLambda hF0).le (by positivity) heps3 hδ
   let K : ℕ := dimensionK P.C m
   let w0 : ℚ := (P.B ^ m)⁻¹
   let v0 : ℚ := 2 * (K : ℚ) * P.theta ^ m * w0
@@ -161,8 +166,8 @@ theorem exists_admissible_parameters_of_base
     weightErrorCoefficient_nonneg nu P.theta K hnupos P.theta_pos hK
   obtain ⟨X, hX, hXmargin⟩ := exists_uniform_weight_error_margin m Lambda
     (weightErrorCoefficient nu P.theta K) (epsilon / 3) hLambda hS heps3
-  obtain ⟨p, q, x, hx0, hxlog, happ, hx1, hgrowth⟩ :=
-    exists_normalized_successive_approximations nu X
+  obtain ⟨p, q, x, hx0, hxlog, happ, hx1, hgrowth, hGood⟩ :=
+    exists_normalized_successive_approximations_of_pred Good nu X
       (PiExponentApprox.weightSeparationFactor m
         (interpolationSeparationConstant m sigma) w0 v0 P.theta) hnupos hbad
   obtain ⟨wstar, hwstarX, hwstarLower, hwstarAttained⟩ :=
@@ -213,11 +218,23 @@ theorem exists_admissible_parameters_of_base
     wstar_attained := hwstarAttained
     weight_margin := hXmargin wstar (fun i : Fin m => x (i.val + 1))
       hwstarX hwstarLower
-  }, rfl⟩
+  }, rfl, hGood, hlabel⟩
   · rw [hv0eq, hw0eq]
     exact hdim
   · rw [hvolume]
     exact hsigmaVol
+
+/-- Admissible data built on any given base parameters, for any positive exponent. -/
+theorem exists_admissible_parameters_of_base
+    (nu Lambda c : ℝ) (P : Parameters nu) (hnupos : 0 < nu) (hLambda : 0 < Lambda) (hc : 0 < c)
+    (hbad : ∀ Q : ℕ, ∃ p : ℤ, ∃ q : ℕ,
+      Q ≤ q ∧ |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu)) :
+    ∃ d : AdmissibleParameters nu Lambda c, d.base = P := by
+  obtain ⟨d, hd, -, -⟩ := exists_admissible_parameters_of_base_of_pred nu Lambda c P
+    (fun _ => True) 1 one_pos hnupos hLambda hc (fun Q => by
+      obtain ⟨p, q, hq, h⟩ := hbad Q
+      exact ⟨p, q, hq, trivial, h⟩)
+  exact ⟨d, hd⟩
 
 /-- OpenAI's original admissible data: exponents above `2`, with `tau = theta`. -/
 theorem exists_admissible_parameters

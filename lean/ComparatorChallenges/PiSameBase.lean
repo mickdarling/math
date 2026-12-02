@@ -3,9 +3,10 @@ import Mathlib
 /-!
 Comparator challenge for the same-base strengthening of the π-exponent theorem.
 
-Candidate statement added on a local branch; it is not part of OpenAI's release. The `sorry`
-below is the challenge format used throughout this directory: the solution module named in
-`PiSameBase.json` must prove the same statement. That module does not exist yet.
+Statement added on a local branch; it is not part of OpenAI's release. The `sorry` below is the
+challenge format used throughout this directory: the solution module named in
+`PiSameBase.json`, `OAI.NumberTheory.PiExponent.SameBase.Main`, proves the same statement as
+`OAI.PiExponent.SameBase.main`.
 -/
 
 namespace OAI
