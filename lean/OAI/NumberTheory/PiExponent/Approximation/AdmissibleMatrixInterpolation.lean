@@ -138,7 +138,7 @@ theorem cofinal_actualMatrix_of_eventual_packets
     actualMatrix_surjective_of_packetMap d n (hN n (le_max_left _ _))⟩
 
 theorem globalInterpolation_of_eventual_packets
-    (hpacket : ∀ ν : ℝ, 2 < ν → ∀ d : FixedData ν,
+    (hpacket : ∀ ν : ℝ, 1 < ν → ∀ d : FixedData ν,
       ∀ᶠ n : ℕ in atTop, Function.Surjective (packetMap d n)) :
     GlobalInterpolationStatement := by
   intro ν hν d L

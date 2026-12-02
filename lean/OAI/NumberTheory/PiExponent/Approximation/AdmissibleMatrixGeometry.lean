@@ -30,7 +30,7 @@ theorem eventual_packets_of_eventual_jetRestriction
   · exact formalPackets_surjective_of_jetRestriction d n e hn
 
 theorem globalInterpolation_of_eventual_jetRestriction
-    (hjet : ∀ ν : ℝ, 2 < ν → ∀ d : FixedData ν,
+    (hjet : ∀ ν : ℝ, 1 < ν → ∀ d : FixedData ν,
       ∀ᶠ n : ℕ in atTop, Function.Surjective
         (BlowupJetSurjectivity.jetRestriction (centerIdeal d) (hyperplane d) n)) :
     GlobalInterpolationStatement := by

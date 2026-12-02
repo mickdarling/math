@@ -96,26 +96,36 @@ structure Parameters (ν : ℝ) where
   B : ℚ
   C : ℚ
   eta : ℝ
+  /-- Main term `-(1 - tau)` of the arithmetic lower bound that the gap conditions are measured
+  against. OpenAI's original argument is the case `tau = theta`. (Added on the same-base branch;
+  the original structure had `theta` in place of `tau` in `approximation_gap` and `gap_pos`.) -/
+  tau : ℝ
   theta_pos : 0 < (theta : ℝ)
   theta_lt_A : (theta : ℝ) < A
   A_lt_B : (A : ℝ) < B
   B_lt_one : (B : ℝ) < 1
-  approximation_gap : 1 - (theta : ℝ) < ν * ((A : ℝ) - theta)
+  approximation_gap : 1 - tau < ν * ((A : ℝ) - theta)
   one_lt_C : 1 < (C : ℝ)
   B_lt_inv_C : (B : ℝ) < 1 / C
   B_lt_C_theta : (B : ℝ) < (C : ℝ) * theta
   C_theta_lt_one : (C : ℝ) * theta < 1
   eta_pos : 0 < eta
   eta_lt_one : eta < 1
-  gap_pos : 0 < ν * ((A : ℝ) * (1 - eta) - theta) - (1 - theta)
+  gap_pos : 0 < ν * ((A : ℝ) * (1 - eta) - theta) - (1 - tau)
 
-theorem exists_parameters (ν : ℝ) (hν : 2 < ν) : Nonempty (Parameters ν) := by
+/-- OpenAI's original parameters: exponents above `2`, with `tau = theta`. -/
+theorem exists_parameters_tau_eq_theta (ν : ℝ) (hν : 2 < ν) :
+    ∃ p : Parameters ν, p.tau = p.theta := by
   obtain ⟨theta, A, B, C, htheta, hthetaA, hAB, hB, hgap, hC, hBinv, hBC, hCtheta⟩ :=
     exists_rational_parameters ν hν
   obtain ⟨eta, heta, heta1, hgapeta⟩ := exists_eta_preserving_exponent_gap
     ν theta A hν (lt_trans htheta hthetaA) hgap
-  exact ⟨⟨theta, A, B, C, eta, htheta, hthetaA, hAB, hB, hgap, hC,
-    hBinv, hBC, hCtheta, heta, heta1, hgapeta⟩⟩
+  exact ⟨⟨theta, A, B, C, eta, theta, htheta, hthetaA, hAB, hB, hgap, hC,
+    hBinv, hBC, hCtheta, heta, heta1, hgapeta⟩, rfl⟩
+
+theorem exists_parameters (ν : ℝ) (hν : 2 < ν) : Nonempty (Parameters ν) := by
+  obtain ⟨p, _⟩ := exists_parameters_tau_eq_theta ν hν
+  exact ⟨p⟩
 
 namespace Parameters
 

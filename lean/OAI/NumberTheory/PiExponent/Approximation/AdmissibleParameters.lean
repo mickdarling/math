@@ -62,7 +62,7 @@ structure AdmissibleParameters (nu Lambda c : ℝ) where
   wstar : ℝ
   epsilon_pos : 0 < epsilon
   epsilon_lt_gap : epsilon <
-    nu * ((base.A : ℝ) * (1 - base.eta) - base.theta) - (1 - base.theta)
+    nu * ((base.A : ℝ) * (1 - base.eta) - base.theta) - (1 - base.tau)
   epsilon_le_half : epsilon ≤ 1 / 2
   F0_pos : 0 < F0
   F0_large : 2 / (base.theta : ℝ) < F0
@@ -102,14 +102,15 @@ structure AdmissibleParameters (nu Lambda c : ℝ) where
   weight_margin : Lambda * (∑ i : Fin m, 1 / x (i.val + 1)) +
     weightErrorCoefficient nu base.theta K / wstar < epsilon / 3
 
-theorem exists_admissible_parameters
-    (nu Lambda c : ℝ) (hnu : 2 < nu) (hLambda : 0 < Lambda) (hc : 0 < c)
+/-- Admissible data built on any given base parameters, for any positive exponent. (Generalized
+on the same-base branch: the original statement fixed OpenAI's base parameters and `2 < nu`.) -/
+theorem exists_admissible_parameters_of_base
+    (nu Lambda c : ℝ) (P : Parameters nu) (hnupos : 0 < nu) (hLambda : 0 < Lambda) (hc : 0 < c)
     (hbad : ∀ Q : ℕ, ∃ p : ℤ, ∃ q : ℕ,
       Q ≤ q ∧ |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu)) :
-    Nonempty (AdmissibleParameters nu Lambda c) := by
+    ∃ d : AdmissibleParameters nu Lambda c, d.base = P := by
   classical
-  obtain ⟨P⟩ := exists_parameters nu hnu
-  let g : ℝ := nu * ((P.A : ℝ) * (1 - P.eta) - P.theta) - (1 - P.theta)
+  let g : ℝ := nu * ((P.A : ℝ) * (1 - P.eta) - P.theta) - (1 - P.tau)
   have hg : 0 < g := P.gap_pos
   let epsilon : ℝ := min (g / 2) (1 / 2)
   have hepsilon : 0 < epsilon := lt_min (by positivity) (by norm_num)
@@ -156,7 +157,6 @@ theorem exists_admissible_parameters
   obtain ⟨sigma, hsigma, hsigmaVol, hsigmaK, hsigmaTheta⟩ :=
     exists_small_rational_sigma m (1 / 2)
       ((K : ℝ) * (P.theta : ℝ) ^ m) P.theta (by norm_num) hvolume1 P.theta_lt_one
-  have hnupos : 0 < nu := by linarith
   have hS : 0 ≤ weightErrorCoefficient nu P.theta K :=
     weightErrorCoefficient_nonneg nu P.theta K hnupos P.theta_pos hK
   obtain ⟨X, hX, hXmargin⟩ := exists_uniform_weight_error_margin m Lambda
@@ -213,11 +213,22 @@ theorem exists_admissible_parameters
     wstar_attained := hwstarAttained
     weight_margin := hXmargin wstar (fun i : Fin m => x (i.val + 1))
       hwstarX hwstarLower
-  }⟩
+  }, rfl⟩
   · rw [hv0eq, hw0eq]
     exact hdim
   · rw [hvolume]
     exact hsigmaVol
+
+/-- OpenAI's original admissible data: exponents above `2`, with `tau = theta`. -/
+theorem exists_admissible_parameters
+    (nu Lambda c : ℝ) (hnu : 2 < nu) (hLambda : 0 < Lambda) (hc : 0 < c)
+    (hbad : ∀ Q : ℕ, ∃ p : ℤ, ∃ q : ℕ,
+      Q ≤ q ∧ |Real.pi - (p : ℝ) / q| ≤ (q : ℝ) ^ (-nu)) :
+    ∃ d : AdmissibleParameters nu Lambda c, d.base.tau = d.base.theta := by
+  obtain ⟨P, hP⟩ := exists_parameters_tau_eq_theta nu hnu
+  obtain ⟨d, hd⟩ := exists_admissible_parameters_of_base nu Lambda c P (by linarith)
+    hLambda hc hbad
+  exact ⟨d, by rw [hd]; exact hP⟩
 
 namespace AdmissibleParameters
 
@@ -270,7 +281,7 @@ theorem total_error_lt_gap :
       (Lambda * (∑ i : Fin d.m, 1 / d.x (i.val + 1)) +
         weightErrorCoefficient nu d.base.theta d.K / d.wstar) <
       nu * ((d.base.A : ℝ) * (1 - d.base.eta) - d.base.theta) -
-        (1 - d.base.theta) := by
+        (1 - d.base.tau) := by
   have h1 := d.initial_margin
   have h2 := d.dimension_margin
   have h3 := d.weight_margin
@@ -317,7 +328,7 @@ theorem error_sum_eq : d.arithmeticError + d.analyticError =
 
 theorem error_sum_lt_gap : d.arithmeticError + d.analyticError <
     nu * ((d.base.A : ℝ) * (1 - d.base.eta) - d.base.theta) -
-      (1 - d.base.theta) := by
+      (1 - d.base.tau) := by
   rw [d.error_sum_eq]
   exact d.total_error_lt_gap
 

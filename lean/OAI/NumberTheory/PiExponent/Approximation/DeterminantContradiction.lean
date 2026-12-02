@@ -91,12 +91,15 @@ theorem actualMean_bounds {nu : ℝ} (d : FixedData nu) (H : ℝ) (hH : 0 < H) :
       (finiteDenominators_two_le d) (Nat.zero_lt_of_lt d.K_pos)
       d.v0_pos d.base.theta_pos hH⟩
 
+/- Same-base branch: the two statements below were quantified over `2 < nu` in OpenAI's release.
+They now cover every `1 < nu`. Since `Parameters.tau` is free, `FixedData nu` is inhabited for
+such `nu`, so this is a real generalization and not a vacuous one. -/
 def GlobalInterpolationStatement : Prop :=
-  ∀ nu : ℝ, 2 < nu → ∀ d : FixedData nu,
+  ∀ nu : ℝ, 1 < nu → ∀ d : FixedData nu,
     ∀ L : ℝ, ∃ H : ℝ, L ≤ H ∧ Function.Surjective (actualMatrix d H).mulVecLin
 
 def AnalyticAggregateStatement : Prop :=
-  ∀ nu : ℝ, 2 < nu → ∀ d : FixedData nu,
+  ∀ nu : ℝ, 1 < nu → ∀ d : FixedData nu,
     ∃ error : ℝ → ℝ, Tendsto error atTop (𝓝 0) ∧
       ∀ᶠ H : ℝ in atTop, ∀ selection : Row d H → Column d H,
         (actualMinor d H selection).det ≠ 0 →
@@ -124,8 +127,13 @@ theorem tendsto_collisionRate {nu : ℝ} (d : FixedData nu) :
 
 theorem no_fixed_data_of_interpolation_and_analytic_aggregate
     (hgeometry : GlobalInterpolationStatement) (hanalytic : AnalyticAggregateStatement)
-    (nu : ℝ) (hnu : 2 < nu) (d : FixedData nu) : False := by
+    (nu : ℝ) (hnu : 1 < nu) (d : FixedData nu) (htau : d.base.tau = d.base.theta) : False := by
   classical
+  have hgap : d.arithmeticError + d.analyticError <
+      nu * ((d.base.A : ℝ) * (1 - d.base.eta) - d.base.theta) - (1 - d.base.theta) := by
+    have h := d.error_sum_lt_gap
+    rw [htau] at h
+    exact h
   obtain ⟨error, herror, hupper⟩ := hanalytic nu hnu d
   have hsum : Tendsto (fun H : ℝ => d.arithmeticError + d.analyticError + error H)
       atTop (𝓝 (d.arithmeticError + d.analyticError + 0)) :=
@@ -134,7 +142,7 @@ theorem no_fixed_data_of_interpolation_and_analytic_aggregate
       d.arithmeticError + d.analyticError + error H <
         nu * ((d.base.A : ℝ) * (1 - d.base.eta) - d.base.theta) -
           (1 - d.base.theta) :=
-    hsum.eventually (Iio_mem_nhds (by simpa using d.error_sum_lt_gap))
+    hsum.eventually (Iio_mem_nhds (by simpa using hgap))
   have hdiff : Tendsto (fun H : ℝ =>
       collisionRate d H - (1 + d.arithmeticError + d.analyticError + error H))
       atTop (𝓝 (collisionLimit d - (1 + d.arithmeticError + d.analyticError + 0))) :=
@@ -175,9 +183,10 @@ theorem piEventualLowerBound_of_interpolation_and_analytic_aggregate
     intro Q
     obtain ⟨p, q, hq, herr⟩ := h (max Q 2) (le_max_right _ _)
     exact ⟨p, q, (le_max_left _ _).trans hq, herr.le⟩
-  obtain ⟨d⟩ := exists_admissible_parameters nu Arithmetic.lcmConstant collisionConstant
+  obtain ⟨d, htau⟩ := exists_admissible_parameters nu Arithmetic.lcmConstant collisionConstant
     hnu Arithmetic.lcmConstant_pos collisionConstant_pos hbad
-  exact no_fixed_data_of_interpolation_and_analytic_aggregate hgeometry hanalytic nu hnu d
+  exact no_fixed_data_of_interpolation_and_analytic_aggregate hgeometry hanalytic nu
+    (by linarith) d htau
 
 end PiExponent.DeterminantContradiction
 
